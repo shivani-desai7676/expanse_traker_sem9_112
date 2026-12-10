@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { Lightbulb, Lock, PiggyBank, Plus, Sparkles, Target, Trash2, Wallet } from "lucide-react";
+import { Lightbulb, Lock, PiggyBank, Target, Wallet } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import api from "../services/api";
@@ -10,7 +10,6 @@ const money = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
 export default function Savings() {
   const navigate = useNavigate();
   const [summary, setSummary] = useState(null);
-  const [goals, setGoals] = useState([]);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
@@ -19,19 +18,10 @@ export default function Savings() {
   const [targetType, setTargetType] = useState("percent");
   const [targetValue, setTargetValue] = useState("20");
 
-  // new goal form
-  const [goalName, setGoalName] = useState("");
-  const [goalAmount, setGoalAmount] = useState("");
-  const [goalDate, setGoalDate] = useState("");
-
-  // "add money" boxes, one per goal
-  const [addAmounts, setAddAmounts] = useState({});
-
   const load = useCallback(async () => {
     try {
-      const [s, g] = await Promise.all([api.get("/savings/summary"), api.get("/savings/goals")]);
+      const s = await api.get("/savings/summary");
       setSummary(s.data.summary);
-      setGoals(g.data.goals || []);
       setIncome(s.data.plan.income ? String(s.data.plan.income) : "");
       setTargetType(s.data.plan.targetType);
       setTargetValue(String(s.data.plan.targetValue));
@@ -51,41 +41,6 @@ export default function Savings() {
       load();
     } catch (err) {
       setError(err.response?.data?.message || "Unable to save plan.");
-    }
-  };
-
-  const createGoal = async (e) => {
-    e.preventDefault();
-    setMessage(""); setError("");
-    try {
-      await api.post("/savings/goals", { name: goalName, targetAmount: Number(goalAmount), deadline: goalDate || null });
-      setGoalName(""); setGoalAmount(""); setGoalDate("");
-      setMessage("Goal created.");
-      load();
-    } catch (err) {
-      setError(err.response?.data?.message || "Unable to create goal.");
-    }
-  };
-
-  const addMoney = async (id) => {
-    setMessage(""); setError("");
-    try {
-      await api.put(`/savings/goals/${id}/add`, { amount: Number(addAmounts[id]) });
-      setAddAmounts((a) => ({ ...a, [id]: "" }));
-      setMessage("Money added to your goal.");
-      load();
-    } catch (err) {
-      setError(err.response?.data?.message || "Unable to add money.");
-    }
-  };
-
-  const removeGoal = async (id) => {
-    if (!window.confirm("Delete this goal?")) return;
-    try {
-      await api.delete(`/savings/goals/${id}`);
-      load();
-    } catch (err) {
-      setError(err.response?.data?.message || "Unable to delete goal.");
     }
   };
 
@@ -135,11 +90,11 @@ export default function Savings() {
         <p className="sv-note">Savings rate: {s.savingsRate}% of your monthly income.</p>
       )}
 
-      {s && s.hasBudget && (s.recommendations?.length > 0 || s.goalMonthlyNeeded > 0) && (
+      {s && s.hasBudget && s.recommendations?.length > 0 && (
         <div className="card sv-recommendations">
           <div className="sv-recommendation-title">
             <Lightbulb size={18} />
-            <h3>Ways to reach your savings goals</h3>
+            <h3>Ways to protect your savings</h3>
           </div>
           {s.neededCut > 0 ? (
             <p>
@@ -160,16 +115,10 @@ export default function Savings() {
               ))}
             </div>
           )}
-          {s.goalMonthlyNeeded > 0 && (
-            <p className="sv-recommendation-goal">
-              Your deadlines need about <b>{money(s.goalMonthlyNeeded)}</b> saved in total per month.
-            </p>
-          )}
         </div>
       )}
 
-      <div className="sv-grid">
-        {/* ---------- plan form ---------- */}
+      <div className="sv-grid sv-plan-grid">
         <div className="card form-card sv-form">
           <h3>Savings plan</h3>
           <form onSubmit={savePlan}>
@@ -191,61 +140,7 @@ export default function Savings() {
             <div className="form-actions"><button className="primary-btn">Save plan</button></div>
           </form>
         </div>
-
-        {/* ---------- new goal form ---------- */}
-        <div className="card form-card sv-form">
-          <h3>New savings goal</h3>
-          <form onSubmit={createGoal}>
-            <div className="field">
-              <label>Goal name</label>
-              <input value={goalName} onChange={(e) => setGoalName(e.target.value)} placeholder="e.g. Laptop" />
-            </div>
-            <div className="field">
-              <label>Target amount (₹)</label>
-              <input type="number" min="1" value={goalAmount} onChange={(e) => setGoalAmount(e.target.value)} placeholder="e.g. 30000" />
-            </div>
-            <div className="field">
-              <label>Reach it by (optional)</label>
-              <input type="date" value={goalDate} onChange={(e) => setGoalDate(e.target.value)} />
-            </div>
-            <div className="form-actions"><button className="primary-btn"><Plus size={16} /> Add goal</button></div>
-          </form>
-        </div>
       </div>
-
-      {/* ---------- goals ---------- */}
-      <h3 className="sv-title">Your goals</h3>
-      {goals.length === 0 ? (
-        <div className="card sv-empty">No goals yet. Create one above, for example "Laptop" or "Trip".</div>
-      ) : (
-        <div className="sv-goals">
-          {goals.map((g) => {
-            const pct = Math.min(Math.round((g.savedAmount / g.targetAmount) * 100), 100);
-            return (
-              <div className={`card sv-goal ${g.completed ? "done" : ""}`} key={g._id}>
-                <div className="sv-goal-head">
-                  <div>
-                    <strong>{g.name}</strong>
-                    <span>{money(g.savedAmount)} of {money(g.targetAmount)}</span>
-                  </div>
-                  <button className="icon-btn danger" onClick={() => removeGoal(g._id)} title="Delete"><Trash2 size={15} /></button>
-                </div>
-                <div className="sv-bar"><span style={{ width: `${pct}%` }} /></div>
-                <small>{g.completed ? "Goal reached! 🎉" : `${pct}% saved · ${money(g.left)} to go`}</small>
-                {g.monthlyNeeded && (
-                  <p className="sv-suggest"><Sparkles size={13} /> Save {money(g.monthlyNeeded)} per month to reach this by {new Date(g.deadline).toLocaleDateString("en-IN", { month: "short", year: "numeric" })}.</p>
-                )}
-                {!g.completed && (
-                  <div className="sv-add">
-                    <input type="number" min="1" placeholder="Add money (₹)" value={addAmounts[g._id] || ""} onChange={(e) => setAddAmounts((a) => ({ ...a, [g._id]: e.target.value }))} />
-                    <button className="primary-btn" onClick={() => addMoney(g._id)}>Add</button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
     </AppLayout>
   );
 }
