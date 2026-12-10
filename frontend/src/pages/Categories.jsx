@@ -37,10 +37,12 @@ export default function Categories() {
   };
 
   const remove = async (id) => {
-    if (!window.confirm("Delete this category? Existing expenses may still reference it.")) return;
+    setMessage("");
+    setError("");
     try {
       await api.delete(`/categories/${id}`);
       setCategories((x) => x.filter((c) => c._id !== id));
+      setMessage("Category deleted.");
     } catch (e) {
       setError(e.response?.data?.message || "Unable to delete category.");
     }

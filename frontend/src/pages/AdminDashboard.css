@@ -48,6 +48,11 @@
 .admin-modal-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
 .admin-modal-head h3{margin:0 0 4px}
 .admin-modal-head span{color:#7b899d;font-size:13px}
+.modal-head-actions{display:flex;align-items:center;gap:8px}
+.user-log-btn{border:1px solid #2f73e6;background:#fff;color:#2f73e6;border-radius:8px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer}
+.user-log-btn:hover{background:#2f73e6;color:#fff}
+.user-log-section{margin-bottom:14px;padding:12px;border-radius:12px;background:#f3f7ff}
+.user-action-log{max-height:220px;overflow-y:auto}
 .close-btn{border:0;background:#eef2f7;border-radius:8px;padding:6px;cursor:pointer;color:#13274c;display:flex}
 .detail-summary{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
 .detail-summary div{background:#f3f7ff;border-radius:12px;padding:14px}
@@ -58,6 +63,9 @@
 .show-all-btn{border:1px solid #2f73e6;background:#fff;color:#2f73e6;border-radius:8px;padding:4px 12px;font-weight:600;cursor:pointer;font-size:12px}
 .cat-chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
 .cat-chips span{background:#e8f0fe;color:#123b78;border-radius:999px;padding:4px 12px;font-size:12px;font-weight:600}
+.cat-chips span.cat-fixed{background:#fff0f2;color:#b42336}
+.cat-chips span.cat-flexible{background:#e8f8ef;color:#147947}
+.cat-chips span.cat-empty{background:#e8f0fe;color:#123b78}
 .detail-table{overflow-x:auto}
 .detail-table table{width:100%;border-collapse:collapse;font-size:14px}
 .detail-table th,.detail-table td{text-align:left;padding:9px 8px;border-bottom:1px solid #eef2f7}

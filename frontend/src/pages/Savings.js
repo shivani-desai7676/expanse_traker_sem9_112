@@ -72,7 +72,9 @@ export default function Savings() {
           <span>
             {s.onTrack
               ? `You can still spend ${money(s.flexibleLeft)} on flexible things and reach your ${money(s.target)} target.`
-              : `You've spent ${money(-s.flexibleLeft)} more than planned on flexible things (food outside, shopping, fun). Cutting those is the easiest way to catch up.`}
+              : s.flexibleLeft < 0
+                ? `You've spent ${money(-s.flexibleLeft)} more than planned on flexible things (food outside, shopping, fun). Cutting those is the easiest way to catch up.`
+                : `Your compulsory expenses exceeded your monthly budget by ${money(s.savingsUsed)}.`}
           </span>
         </div>
       )}
@@ -80,8 +82,8 @@ export default function Savings() {
       {/* ---------- summary cards ---------- */}
       {s && s.hasBudget && (
         <div className="sv-cards">
-          <div className="card sv-card"><PiggyBank size={20} /><p>You can still save</p><strong>{money(s.projectedSavings)}</strong><small>Unspent budget right now</small></div>
-          <div className="card sv-card"><Target size={20} /><p>Savings target</p><strong>{money(s.target)}</strong><small>From your flexible money only</small></div>
+          <div className="card sv-card"><PiggyBank size={20} /><p>You can still save</p><strong>{money(s.projectedSavings)}</strong><small>{s.usesIncome ? "Income left after expenses" : "Unspent budget right now"}</small></div>
+          <div className="card sv-card"><Target size={20} /><p>Savings target</p><strong>{money(s.target)}</strong><small>{s.usesIncome ? "From your monthly income" : "From your flexible money only"}</small></div>
           <div className="card sv-card"><Lock size={20} /><p>Compulsory spent</p><strong>{money(s.fixedSpent)}</strong><small>Not counted against savings</small></div>
           <div className="card sv-card"><Wallet size={20} /><p>Flexible spent</p><strong>{money(s.flexibleSpent)}</strong><small>of {money(s.spendableFlexible)} planned</small></div>
         </div>
@@ -99,14 +101,17 @@ export default function Savings() {
           {s.neededCut > 0 ? (
             <p>
               This month, your flexible spending is <b>{money(s.flexibleSpent)}</b>.
-              It is <b>{money(s.neededCut)}</b> above the safe limit. Reduce the flexible categories below to protect <b>{money(s.target)}</b> of savings:
+              It is <b>{money(s.neededCut)}</b> above the safe limit.{" "}
+              {s.target > 0
+                ? <>Reduce the flexible categories below to protect <b>{money(s.target)}</b> of savings:</>
+                : <>Reduce the flexible categories below to stay within your monthly budget:</>}
             </p>
           ) : s.savingsUsed > 0 ? (
             <p>
               This month, expenses exceeded the budget by <b>{money(s.savingsUsed)}</b>, so savings money may be used. Reduce the flexible categories below to stop using savings:
             </p>
           ) : (
-            <p>You are on track. Try these small changes to reach your goals faster:</p>
+            <p>You are on track. Try these small changes to save even more:</p>
           )}
           {s.recommendations?.length > 0 && (
             <div className="sv-recommendation-list">

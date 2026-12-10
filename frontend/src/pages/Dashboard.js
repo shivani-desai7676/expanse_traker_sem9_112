@@ -22,8 +22,18 @@ export default function Dashboard() {
   const [budget, setBudget] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
   const user = JSON.parse(localStorage.getItem("user") || "null");
   const name = user?.name || "Student";
+  const hour = new Date().getHours();
+  const greeting =
+    hour >= 5 && hour < 12
+      ? "Good morning"
+      : hour >= 12 && hour < 17
+        ? "Good afternoon"
+        : hour >= 17 && hour < 21
+          ? "Good evening"
+          : "Good night";
 
   const load = useCallback(async () => {
     try {
@@ -75,17 +85,24 @@ export default function Dashboard() {
   const date = (d) => new Date(d).toLocaleDateString("en-IN", { day:"2-digit", month:"short", year:"numeric" });
 
   const deleteExpense = async (id) => {
-    if (!window.confirm("Delete this expense?")) return;
-    try { await api.delete(`/expenses/${id}`); setExpenses((old) => old.filter((e) => e._id !== id)); }
-    catch (e) { setError(e.response?.data?.message || "Unable to delete expense."); }
+    setMessage("");
+    setError("");
+    try {
+      await api.delete(`/expenses/${id}`);
+      setExpenses((old) => old.filter((e) => e._id !== id));
+      setMessage("Expense deleted.");
+    } catch (e) {
+      setError(e.response?.data?.message || "Unable to delete expense.");
+    }
   };
 
   return <AppLayout>
     <section className="welcome-row">
-      <div><div className="welcome-icon">👋</div><div><h2>Good evening, {name}!</h2><p>Track your spending, manage your budget and stay in control.</p></div></div>
+      <div><div className="welcome-icon">👋</div><div><h2>{greeting}, {name}!</h2><p>Track your spending, manage your budget and stay in control.</p></div></div>
       <div className="today-pill"><CalendarDays size={16}/> Today · {now.toLocaleDateString("en-IN", {day:"2-digit",month:"short",year:"numeric"})}</div>
     </section>
     {error && <div className="alert alert-error">{error}</div>}
+    {message && <div className="alert alert-success">{message}</div>}
     <section className="stat-grid">
       <div className="stat-card stat-green"><div className="stat-icon"><IndianRupee size={20}/></div><span>Total Expenses</span><strong>{money(total)}</strong><small>All recorded expenses</small></div>
       <div className="stat-card stat-blue"><div className="stat-icon"><CalendarDays size={20}/></div><span>This Month</span><strong>{money(monthly)}</strong><small>{monthExpenses.length} expense{monthExpenses.length !== 1 ? "s" : ""} this month</small></div>

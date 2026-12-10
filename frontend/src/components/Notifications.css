@@ -4,6 +4,10 @@
 .level-90  { --lv: #e8700a; --lv-bg: #ffeedd; }
 .level-100 { --lv: #d6453d; --lv-bg: #fdeceb; }
 .level-over{ --lv: #a3121f; --lv-bg: #fbdede; }
+.level-savings-risk { --lv: #d99a00; --lv-bg: #fff6d9; }
+.level-savings-used { --lv: #a3121f; --lv-bg: #fbdede; }
+.level-savings { --lv: #2f73e6; --lv-bg: #e8f0fe; }
+.level-goal { --lv: #0d6b37; --lv-bg: #e3f8ec; }
 
 /* ---------- top bar layout ---------- */
 .topbar-right { display:flex; align-items:center; gap:18px; }

@@ -15,8 +15,10 @@ api.interceptors.request.use((config) => {
 // deleting an expense or changing the budget), tell the notification bell
 // so it can show a popup and refresh itself.
 const announceBudgetAlert = (response) => {
-  const alert = response?.data?.budgetAlert;
-  if (alert) window.dispatchEvent(new CustomEvent("budget-alert", { detail: alert }));
+  const budgetAlert = response?.data?.budgetAlert;
+  const savingsAlert = response?.data?.savingsAlert;
+  if (budgetAlert) window.dispatchEvent(new CustomEvent("budget-alert", { detail: budgetAlert }));
+  if (savingsAlert) window.dispatchEvent(new CustomEvent("budget-alert", { detail: savingsAlert }));
   return response;
 };
 

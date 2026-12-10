@@ -50,6 +50,7 @@ export default function AdminDashboard() {
   const [detail, setDetail] = useState(null); // one user's expenses
   const [detailLoading, setDetailLoading] = useState(false);
   const [monthKey, setMonthKey] = useState(null); // selected month in the popup
+  const [showUserLog, setShowUserLog] = useState(false);
   const admin = JSON.parse(localStorage.getItem("admin") || "null");
 
   const logout = useCallback(() => {
@@ -77,6 +78,7 @@ export default function AdminDashboard() {
 
   const openUser = async (u) => {
     setMonthKey(null);
+    setShowUserLog(false);
     setDetail({ user: u, expenses: [], months: [], byCategory: [], totalAmount: 0, count: 0 });
     setDetailLoading(true);
     try {
@@ -250,13 +252,68 @@ export default function AdminDashboard() {
                   <h3>{detail.user.name}'s expenses</h3>
                   <span>{detail.user.email}</span>
                 </div>
-                <button className="close-btn" onClick={() => setDetail(null)} aria-label="Close"><X size={18} /></button>
+                <div className="modal-head-actions">
+                  <button
+                    className="user-log-btn"
+                    onClick={() => setShowUserLog((value) => !value)}
+                  >
+                    {showUserLog ? "Hide user log" : "View user log"}
+                  </button>
+                  <button className="close-btn" onClick={() => setDetail(null)} aria-label="Close"><X size={18} /></button>
+                </div>
               </div>
 
               {detailLoading ? (
                 <p>Loading...</p>
               ) : (
                 <>
+                  {showUserLog && (
+                    <div className="user-log-section">
+                      <h4 className="detail-title">User login log</h4>
+                      <div className="detail-table">
+                        <table>
+                          <thead>
+                            <tr><th>Status</th><th>Last login</th><th>Last logout</th><th>Last seen</th></tr>
+                          </thead>
+                          <tbody>
+                            <tr>
+                              <td>
+                                <span className={`status-badge ${detail.user.status === "online" ? "online" : "offline"}`}>
+                                  {detail.user.status === "online" ? "Logged in" : "Logged out"}
+                                </span>
+                              </td>
+                              <td>{fmt(detail.user.lastLoginAt)}</td>
+                              <td>{fmt(detail.user.lastLogoutAt)}</td>
+                              <td>{fmt(detail.user.lastSeenAt)}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </div>
+                      <h4 className="detail-title">Create, update and delete activity</h4>
+                      <div className="detail-table user-action-log">
+                        <table>
+                          <thead>
+                            <tr><th>Date and time</th><th>Action</th><th>Type</th><th>Details</th></tr>
+                          </thead>
+                          <tbody>
+                            {detail.activityLogs?.length ? (
+                              detail.activityLogs.map((log) => (
+                                <tr key={log._id}>
+                                  <td>{fmt(log.createdAt)}</td>
+                                  <td><span className={`activity-action ${log.action}`}>{log.action}</span></td>
+                                  <td>{log.entityType}</td>
+                                  <td>{activitySummary(log.details)}</td>
+                                </tr>
+                              ))
+                            ) : (
+                              <tr><td colSpan="4">No activity recorded yet.</td></tr>
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+
                   <div className="detail-summary">
                     <div><p>Total spent (all months)</p><strong>{money(detail.totalAmount)}</strong></div>
                     <div><p>Number of expenses</p><strong>{detail.count}</strong></div>
@@ -294,6 +351,36 @@ export default function AdminDashboard() {
                     </table>
                   </div>
                   <p className="admin-note">Click a month to see only that month's expenses.</p>
+
+                  {/* ---------- USER CATEGORIES ---------- */}
+                  <h4 className="detail-title">Category types</h4>
+                  {detail.categoryTypes?.length > 0 ? (
+                    <div className="cat-chips">
+                      {detail.categoryTypes.map((category) => (
+                        <span
+                          key={category.name}
+                          className={category.type === "Fixed" ? "cat-fixed" : "cat-flexible"}
+                        >
+                          {category.name} — {category.type}
+                        </span>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="admin-note">No categories available.</p>
+                  )}
+
+                  <h4 className="detail-title">Categories created by this user</h4>
+                  {detail.addedCategories?.length > 0 ? (
+                    <div className="cat-chips">
+                      {detail.addedCategories.map((name) => (
+                        <span key={name}>{name}</span>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="cat-chips">
+                      <span className="cat-empty">No categories added by this user</span>
+                    </div>
+                  )}
 
                   {/* ---------- CATEGORY CHIPS ---------- */}
                   {detail.byCategory.length > 0 && (

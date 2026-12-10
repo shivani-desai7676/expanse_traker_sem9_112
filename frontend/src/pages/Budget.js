@@ -59,7 +59,8 @@ export default function Budget() {
   };
 
   const remove = async () => {
-    if (!window.confirm("Delete this month's budget?")) return;
+    setMessage("");
+    setError("");
     try {
       await api.delete("/budget");
       setBudget(null);
