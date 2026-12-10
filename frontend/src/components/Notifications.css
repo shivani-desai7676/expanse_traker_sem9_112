@@ -1,0 +1,42 @@
+/* ---------- level colours ---------- */
+.level-50  { --lv: #2f73e6; --lv-bg: #e8f0fe; }
+.level-75  { --lv: #d99a00; --lv-bg: #fff6d9; }
+.level-90  { --lv: #e8700a; --lv-bg: #ffeedd; }
+.level-100 { --lv: #d6453d; --lv-bg: #fdeceb; }
+.level-over{ --lv: #a3121f; --lv-bg: #fbdede; }
+
+/* ---------- top bar layout ---------- */
+.topbar-right { display:flex; align-items:center; gap:18px; }
+
+/* ---------- bell ---------- */
+.notif-wrap { position:relative; }
+.notif-bell { position:relative; width:42px; height:42px; border-radius:12px; border:1px solid #e1e8f1; background:#fff; color:#13274c; display:grid; place-items:center; cursor:pointer; }
+.notif-bell:hover { background:#f3f7ff; }
+.notif-count { position:absolute; top:-6px; right:-6px; min-width:18px; height:18px; padding:0 4px; border-radius:999px; background:#d6453d; color:#fff; font-size:11px; font-weight:700; display:grid; place-items:center; }
+
+/* ---------- dropdown ---------- */
+.notif-dropdown { position:absolute; right:0; top:52px; width:340px; max-width:calc(100vw - 32px); background:#fff; border:1px solid #e1e8f1; border-radius:14px; box-shadow:0 16px 40px rgba(25,54,94,.18); z-index:60; overflow:hidden; }
+.notif-head { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-bottom:1px solid #eef2f7; }
+.notif-head button { display:flex; align-items:center; gap:4px; border:0; background:transparent; color:#2f73e6; font-size:12px; font-weight:600; cursor:pointer; }
+.notif-list { max-height:360px; overflow-y:auto; }
+.notif-empty { padding:20px 16px; margin:0; color:#7b899d; font-size:13px; }
+.notif-item { display:flex; gap:10px; padding:12px 14px; border-bottom:1px solid #f1f4f8; cursor:pointer; }
+.notif-item:hover { background:#f7faff; }
+.notif-item.unread { background:var(--lv-bg); }
+.notif-dot { flex:none; width:10px; height:10px; border-radius:50%; background:var(--lv); margin-top:5px; }
+.notif-item:not(.unread) .notif-dot { opacity:.35; }
+.notif-item strong { display:block; font-size:13px; color:#13274c; }
+.notif-item p { margin:2px 0 4px; font-size:12.5px; color:#4b5b73; line-height:1.4; }
+.notif-item small { color:#98a4b6; font-size:11px; }
+
+/* ---------- popup toast ---------- */
+.notif-toast { position:fixed; top:20px; right:20px; z-index:100; width:340px; max-width:calc(100vw - 32px); display:flex; justify-content:space-between; gap:10px; padding:14px 16px; border-radius:14px; background:#fff; border-left:6px solid var(--lv); box-shadow:0 14px 36px rgba(25,54,94,.25); animation:notifIn .3s ease; }
+.notif-toast strong { display:block; color:var(--lv); font-size:14px; }
+.notif-toast p { margin:4px 0 0; color:#34445e; font-size:13px; line-height:1.4; }
+.notif-toast button { border:0; background:transparent; color:#7b899d; cursor:pointer; align-self:flex-start; }
+@keyframes notifIn { from { transform:translateY(-12px); opacity:0; } to { transform:none; opacity:1; } }
+
+/* ---------- banner on the Budget page ---------- */
+.budget-banner { display:flex; flex-direction:column; gap:2px; padding:14px 16px; border-radius:12px; margin-bottom:16px; background:var(--lv-bg); border:1px solid var(--lv); color:#13274c; }
+.budget-banner strong { color:var(--lv); }
+.budget-banner span { font-size:13px; }

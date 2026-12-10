@@ -1,0 +1,55 @@
+/* ---------- Savings page ---------- */
+.sv-banner{display:flex;flex-direction:column;gap:4px;padding:14px 16px;border-radius:12px;margin-bottom:16px;align-items:flex-start}
+.sv-banner strong{font-size:14px}
+.sv-banner span{font-size:13px}
+.sv-good{background:#e3f8ec;border:1px solid #b9ebcf;color:#0d6b37}
+.sv-warn{background:#fff6d9;border:1px solid #f3dc8a;color:#7a5600}
+.sv-banner .secondary-btn{margin-top:6px}
+
+.sv-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:10px}
+.sv-card{padding:18px;color:#2f73e6}
+.sv-card p{margin:10px 0 4px;color:#7b899d;font-size:13px}
+.sv-card strong{display:block;font-size:24px;color:#13274c}
+.sv-card small{color:#98a4b6;font-size:12px}
+.sv-note{color:#7b899d;font-size:13px;margin:6px 0 16px}
+.sv-recommendations{padding:16px 18px;margin:14px 0;color:#59677b}
+.sv-recommendation-title{display:flex;align-items:center;gap:8px;color:#d28b12}
+.sv-recommendation-title h3{margin:0;color:#13274c}
+.sv-recommendations p{margin:10px 0 0;font-size:13px;line-height:1.5}
+.sv-recommendation-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sv-recommendation-list span{background:#fff7df;border:1px solid #f2dfa2;color:#76520a;border-radius:999px;padding:7px 10px;font-size:12px}
+.sv-recommendation-goal{color:#2f73e6}
+
+.sv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin:16px 0 24px}
+.sv-form{max-width:none}
+.sv-form h3{margin:0 0 14px}
+.sv-form form{display:flex;flex-direction:column;gap:14px}
+.sv-row{display:flex;gap:8px}
+.sv-row input{flex:1}
+.sv-row select{flex:1.4}
+.sv-hint{margin:0;color:#7b899d;font-size:12.5px;line-height:1.5}
+
+.sv-title{margin:0 0 12px}
+.sv-empty{padding:22px;color:#7b899d;font-size:14px}
+.sv-goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.sv-goal{padding:18px;display:flex;flex-direction:column;gap:10px}
+.sv-goal.done{border-color:#b9ebcf;background:#f6fdf9}
+.sv-goal-head{display:flex;justify-content:space-between;align-items:flex-start}
+.sv-goal-head strong{display:block;font-size:16px;color:#13274c}
+.sv-goal-head span{color:#7b899d;font-size:13px}
+.sv-bar{height:10px;background:#e8eef7;border-radius:999px;overflow:hidden}
+.sv-bar span{display:block;height:100%;background:#12a150;border-radius:999px}
+.sv-goal small{color:#5d6d85;font-size:12.5px}
+.sv-suggest{margin:0;display:flex;gap:6px;align-items:center;color:#2f73e6;font-size:12.5px}
+.sv-add{display:flex;gap:8px}
+.sv-add input{flex:1;border:1px solid #dce4ef;border-radius:10px;padding:10px 12px;outline:none}
+
+/* ---------- Fixed / Flexible toggle on the Categories page ---------- */
+.type-btn{border:1px solid #d5deea;background:#fff;border-radius:999px;padding:3px 12px;font-size:12px;font-weight:700;cursor:pointer;color:#2f73e6}
+.type-btn.fixed{background:#fdeceb;border-color:#f6c6c2;color:#b42336}
+.row-right{display:flex;align-items:center;gap:10px}
+
+/* ---------- savings strip on the Dashboard ---------- */
+.savings-strip{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 20px;margin-bottom:18px}
+.savings-strip strong{font-size:15px;color:#13274c}
+.savings-strip span{display:block;color:#7b899d;font-size:13px;margin-top:2px}
