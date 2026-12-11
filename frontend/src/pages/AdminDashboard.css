@@ -20,6 +20,10 @@
 .admin-filters{display:flex;gap:6px}
 .admin-filters button{border:1px solid #d5deea;background:#fff;color:#13274c;border-radius:8px;padding:6px 12px;font-weight:600;cursor:pointer}
 .admin-filters button.active{background:#123b78;color:#fff;border-color:#123b78}
+.admin-user-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-search{display:flex;align-items:center;gap:7px;border:1px solid #d5deea;border-radius:8px;padding:6px 10px;color:#7b899d}
+.admin-search input{border:0;outline:0;min-width:190px;color:#13274c;font:inherit}
+.admin-select{border:1px solid #d5deea;border-radius:8px;background:#fff;color:#13274c;padding:7px 10px;font:inherit;font-size:13px}
 .status-badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:700}
 .status-badge.online{background:#e3f8ec;color:#0d7a3c}
 .status-badge.offline{background:#fdeceb;color:#b42336}
@@ -74,6 +78,18 @@
 .month-row:hover{background:#f3f7ff}
 .month-row.selected{background:#e8f0fe}
 .activity-panel{margin-top:24px}
+.trend-panel{margin-bottom:24px}
+.trend-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.trend-chart{min-width:0}
+.trend-chart h4{margin:0 0 12px;color:#13274c}
+.trend-bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;min-height:180px;align-items:end}
+.trend-column{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;min-width:0;height:100%}
+.trend-value{font-size:11px;color:#52637c;white-space:nowrap}
+.trend-bar-track{display:flex;align-items:flex-end;justify-content:center;width:100%;height:110px;background:#f3f7ff;border-radius:6px 6px 0 0;overflow:hidden}
+.trend-bar{width:62%;min-height:0;border-radius:6px 6px 0 0}
+.trend-bar.expenses{background:#2f73e6}
+.trend-bar.new-users{background:#12a150}
+.trend-column small{font-size:10px;color:#7b899d;text-align:center;line-height:1.2}
 .activity-panel .admin-panel-head h3{display:flex;align-items:center;gap:8px}
 .activity-table{overflow-x:auto}
 .activity-table table{width:100%;border-collapse:collapse;font-size:14px}
@@ -83,3 +99,12 @@
 .activity-action.create{background:#e3f8ec;color:#0d7a3c}
 .activity-action.update{background:#fff3d6;color:#9a5b00}
 .activity-action.delete{background:#fdeceb;color:#b42336}
+.activity-action.login,.activity-action.register{background:#e3f8ec;color:#0d7a3c}
+.activity-action.logout{background:#eef2f7;color:#52637c}
+.activity-action.password_reset{background:#fff3d6;color:#9a5b00}
+.reminder-status{display:inline-block;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:700;background:#e8f0fe;color:#123b78}
+.reminder-status.paid{background:#e3f8ec;color:#0d7a3c}
+.reminder-status.overdue{background:#fdeceb;color:#b42336}
+.reminder-status.upcoming{background:#e8f0fe;color:#123b78}
+.reminder-filters{flex-wrap:wrap}
+@media(max-width:700px){.admin-panel-head{align-items:flex-start}.admin-user-controls{width:100%}.admin-search{flex:1}.admin-search input{min-width:0;width:100%}.trend-bars{gap:4px}.trend-value{font-size:9px}}

@@ -17,12 +17,12 @@ const auditLogSchema = new mongoose.Schema(
     },
     action: {
       type: String,
-      enum: ["create", "update", "delete"],
+      enum: ["create", "update", "delete", "register", "login", "logout", "password_reset"],
       required: true
     },
     entityType: {
       type: String,
-      enum: ["category", "expense"],
+      enum: ["category", "expense", "account"],
       required: true
     },
     entityId: {

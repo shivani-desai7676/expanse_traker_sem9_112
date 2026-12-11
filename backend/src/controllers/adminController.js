@@ -9,6 +9,7 @@ const Budget = require("../models/Budget");
 const AuditLog = require("../models/AuditLog");
 const SavingsPlan = require("../models/SavingsPlan");
 const Category = require("../models/Category");
+const PaymentReminder = require("../models/PaymentReminder");
 
 // ================= GET CAPTCHA =================
 const getCaptcha = (req, res) => {
@@ -111,18 +112,54 @@ const adminLogin = async (req, res) => {
 // ================= DASHBOARD STATS =================
 const getStats = async (req, res) => {
   try {
-    const [totalUsers, totalExpenses, sum, recentUsers] = await Promise.all([
+    const now = new Date();
+    const firstTrendMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1));
+    const trendEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+    const [totalUsers, totalExpenses, sum, recentUsers, monthlyExpenses, monthlyNewUsers] = await Promise.all([
       User.countDocuments(),
       Expense.countDocuments(),
       Expense.aggregate([{ $group: { _id: null, total: { $sum: "$amount" } } }]),
-      User.find().select("name email createdAt").sort({ createdAt: -1 }).limit(5)
+      User.find().select("name email createdAt").sort({ createdAt: -1 }).limit(5),
+      Expense.aggregate([
+        { $match: { date: { $gte: firstTrendMonth, $lt: trendEnd } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: "%Y-%m", date: "$date", timezone: "UTC" } },
+            amount: { $sum: "$amount" }
+          }
+        }
+      ]),
+      User.aggregate([
+        { $match: { createdAt: { $gte: firstTrendMonth, $lt: trendEnd } } },
+        {
+          $group: {
+            _id: { $dateToString: { format: "%Y-%m", date: "$createdAt", timezone: "UTC" } },
+            count: { $sum: 1 }
+          }
+        }
+      ])
     ]);
+
+    const expenseByMonth = Object.fromEntries(monthlyExpenses.map((month) => [month._id, month.amount]));
+    const usersByMonth = Object.fromEntries(monthlyNewUsers.map((month) => [month._id, month.count]));
+    const monthlyTrends = [];
+    for (let offset = 0; offset < 6; offset += 1) {
+      const month = new Date(Date.UTC(firstTrendMonth.getUTCFullYear(), firstTrendMonth.getUTCMonth() + offset, 1));
+      const key = `${month.getUTCFullYear()}-${String(month.getUTCMonth() + 1).padStart(2, "0")}`;
+      monthlyTrends.push({
+        year: month.getUTCFullYear(),
+        month: month.getUTCMonth() + 1,
+        expenseAmount: expenseByMonth[key] || 0,
+        newUsers: usersByMonth[key] || 0
+      });
+    }
 
     res.json({
       totalUsers,
       totalExpenses,
       totalAmount: sum[0]?.total || 0,
-      recentUsers
+      recentUsers,
+      monthlyTrends
     });
   } catch (error) {
     console.error("Admin Stats Error:", error);
@@ -141,6 +178,21 @@ const getActivityLogs = async (req, res) => {
     res.json(logs);
   } catch (error) {
     console.error("Admin Activity Logs Error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+// ================= ALL USERS' PAYMENT REMINDERS =================
+const getPaymentReminders = async (req, res) => {
+  try {
+    const reminders = await PaymentReminder.find({})
+      .populate("userId", "name email")
+      .sort({ dueDate: 1 })
+      .lean();
+
+    res.json(reminders);
+  } catch (error) {
+    console.error("Admin Payment Reminders Error:", error);
     res.status(500).json({ message: "Server error" });
   }
 };
@@ -336,4 +388,13 @@ const getUserExpenses = async (req, res) => {
   }
 };
 
-module.exports = { getCaptcha, adminLogin, adminRegister, getStats, getUsers, getUserExpenses, getActivityLogs };
+module.exports = {
+  getCaptcha,
+  adminLogin,
+  adminRegister,
+  getStats,
+  getUsers,
+  getUserExpenses,
+  getActivityLogs,
+  getPaymentReminders
+};

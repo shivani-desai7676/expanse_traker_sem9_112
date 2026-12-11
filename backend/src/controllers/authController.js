@@ -1,8 +1,26 @@
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
 const User = require("../models/User");
+const AuditLog = require("../models/AuditLog");
 const { createCaptcha, verifyCaptcha } = require("../utils/captcha");
 const logPasswordReset = require("../utils/passwordResetLog");
+
+const trackAccountActivity = async (user, action, event) => {
+    try {
+        await AuditLog.create({
+            actorId: user._id,
+            actorName: user.email,
+            actorRole: "user",
+            action,
+            entityType: "account",
+            entityId: user._id,
+            entityName: user.name,
+            details: { event }
+        });
+    } catch (error) {
+        console.error("Account Activity Log Error:", error);
+    }
+};
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/; // min 8 chars, letter + number
@@ -60,6 +78,8 @@ const register = async (req, res) => {
             email,
             password: hashedPassword
         });
+
+        await trackAccountActivity(user, "register", "Account registered");
 
         res.status(201).json({
             message: "Registration successful",
@@ -124,6 +144,7 @@ const login = async (req, res) => {
         user.lastLoginAt = new Date();
         user.lastSeenAt = new Date();
         await user.save();
+        await trackAccountActivity(user, "login", "Signed in");
 
         // Create JWT
         const token = jwt.sign(
@@ -168,10 +189,11 @@ const login = async (req, res) => {
 
 const logout = async (req, res) => {
     try {
-        await User.findByIdAndUpdate(req.user.id, {
+        const user = await User.findByIdAndUpdate(req.user.id, {
             isOnline: false,
             lastLogoutAt: new Date()
-        });
+        }).select("name email");
+        if (user) await trackAccountActivity(user, "logout", "Signed out");
         res.json({ message: "Logged out" });
     } catch (error) {
         console.error("Logout Error:", error);
@@ -297,6 +319,7 @@ const resetPassword = async (req, res) => {
         user.password = await bcrypt.hash(newPassword, 10);
         await user.save();
 
+        await trackAccountActivity(user, "password_reset", "Password reset");
         await logPasswordReset(req, { email: user.email, userId: user._id, step: "reset-password", status: "success" });
 
         res.json({ message: "Password updated successfully. Please login." });

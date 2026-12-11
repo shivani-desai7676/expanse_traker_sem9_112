@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { History, IndianRupee, LogOut, Receipt, ShieldCheck, UserCheck, Users, UserX, X } from "lucide-react";
+import { BellRing, History, IndianRupee, LogOut, Receipt, Search, ShieldCheck, UserCheck, Users, UserX, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import adminApi from "../services/adminApi";
 import "./AdminDashboard.css";
@@ -12,7 +12,13 @@ const fmt = (d) =>
 const monthName = (y, m) =>
   new Date(y, m - 1, 1).toLocaleDateString("en-IN", { month: "long", year: "numeric" });
 
+const getReminderStatus = (reminder, now = Date.now()) => {
+  if (reminder.status === "paid") return "paid";
+  return new Date(reminder.dueDate).getTime() < now ? "overdue" : "upcoming";
+};
+
 const activitySummary = (details) => {
+  if (details?.event) return details.event;
   const describe = (item) => {
     if (!item) return "";
     return [item.category, money(item.amount), item.description].filter(Boolean).join(" · ");
@@ -23,6 +29,9 @@ const activitySummary = (details) => {
   if (details?.name) return details.name;
   return describe(details) || "—";
 };
+
+const activityActionLabel = (action) =>
+  action === "password_reset" ? "Password reset" : action;
 
 // Status text + colour for one month row
 const monthStatus = (r) => {
@@ -45,7 +54,12 @@ export default function AdminDashboard() {
   const [stats, setStats] = useState(null);
   const [userData, setUserData] = useState(null);
   const [activityLogs, setActivityLogs] = useState([]);
+  const [paymentReminders, setPaymentReminders] = useState([]);
   const [filter, setFilter] = useState("all"); // all | online | offline
+  const [userSearch, setUserSearch] = useState("");
+  const [budgetFilter, setBudgetFilter] = useState("all");
+  const [reminderFilter, setReminderFilter] = useState("all");
+  const [reminderSort, setReminderSort] = useState("due-asc");
   const [error, setError] = useState("");
   const [detail, setDetail] = useState(null); // one user's expenses
   const [detailLoading, setDetailLoading] = useState(false);
@@ -61,14 +75,16 @@ export default function AdminDashboard() {
 
   const load = useCallback(async () => {
     try {
-      const [s, u, logs] = await Promise.all([
+      const [s, u, logs, reminders] = await Promise.all([
         adminApi.get("/admin/stats"),
         adminApi.get("/admin/users"),
         adminApi.get("/admin/activity-logs"),
+        adminApi.get("/admin/payment-reminders"),
       ]);
       setStats(s.data);
       setUserData(u.data);
       setActivityLogs(logs.data);
+      setPaymentReminders(reminders.data);
       setError("");
     } catch (err) {
       if ([401, 403].includes(err.response?.status)) return logout();
@@ -99,7 +115,39 @@ export default function AdminDashboard() {
     return () => clearInterval(id);
   }, [load]);
 
-  const users = (userData?.users || []).filter((u) => filter === "all" || u.status === filter);
+  const normalizedUserSearch = userSearch.trim().toLowerCase();
+  const users = (userData?.users || []).filter((u) => {
+    const matchesStatus = filter === "all" || u.status === filter;
+    const matchesSearch = !normalizedUserSearch ||
+      u.name.toLowerCase().includes(normalizedUserSearch) ||
+      u.email.toLowerCase().includes(normalizedUserSearch);
+    const needsBudgetAttention = u.budgetAmount !== null &&
+      u.budgetAmount > 0 &&
+      u.monthSpent / u.budgetAmount >= 0.9;
+    return matchesStatus &&
+      matchesSearch &&
+      (budgetFilter === "all" || needsBudgetAttention);
+  });
+  const now = Date.now();
+  const remindersWithStatus = paymentReminders.map((reminder) => ({
+    ...reminder,
+    displayStatus: getReminderStatus(reminder, now)
+  }));
+  const reminderCounts = {
+    all: remindersWithStatus.length,
+    upcoming: remindersWithStatus.filter((reminder) => reminder.displayStatus === "upcoming").length,
+    overdue: remindersWithStatus.filter((reminder) => reminder.displayStatus === "overdue").length,
+    paid: remindersWithStatus.filter((reminder) => reminder.displayStatus === "paid").length
+  };
+  const visibleReminders = remindersWithStatus
+    .filter((reminder) => reminderFilter === "all" || reminder.displayStatus === reminderFilter)
+    .sort((a, b) => {
+      const difference = new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime();
+      return reminderSort === "due-desc" ? -difference : difference;
+    });
+  const monthlyTrends = stats?.monthlyTrends || [];
+  const maxMonthlyExpense = Math.max(1, ...monthlyTrends.map((month) => month.expenseAmount));
+  const maxMonthlyUsers = Math.max(1, ...monthlyTrends.map((month) => month.newUsers));
 
   // Expenses shown in the popup (all, or only the clicked month)
   const shownExpenses = (detail?.expenses || []).filter((e) => {
@@ -150,9 +198,84 @@ export default function AdminDashboard() {
           </div>
         </section>
 
+        <section className="admin-panel trend-panel">
+          <div className="admin-panel-head">
+            <h3>Monthly trends · last 6 months</h3>
+          </div>
+          {!stats ? <p className="admin-note">Loading monthly trends...</p> : (
+            <div className="trend-grid">
+              <div className="trend-chart">
+                <h4>Expense amount</h4>
+                <div className="trend-bars" role="list" aria-label="Monthly expense totals">
+                  {monthlyTrends.map((month) => (
+                    <div
+                      className="trend-column"
+                      key={`${month.year}-${month.month}`}
+                      role="listitem"
+                      aria-label={`${monthName(month.year, month.month)}: ${money(month.expenseAmount)}`}
+                    >
+                      <span className="trend-value">{money(month.expenseAmount)}</span>
+                      <div className="trend-bar-track">
+                        <div
+                          className="trend-bar expenses"
+                          style={{ height: `${(month.expenseAmount / maxMonthlyExpense) * 100}%` }}
+                        />
+                      </div>
+                      <small>{monthName(month.year, month.month)}</small>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="trend-chart">
+                <h4>New users</h4>
+                <div className="trend-bars" role="list" aria-label="Monthly new user totals">
+                  {monthlyTrends.map((month) => (
+                    <div
+                      className="trend-column"
+                      key={`${month.year}-${month.month}`}
+                      role="listitem"
+                      aria-label={`${monthName(month.year, month.month)}: ${month.newUsers} new users`}
+                    >
+                      <span className="trend-value">{month.newUsers}</span>
+                      <div className="trend-bar-track">
+                        <div
+                          className="trend-bar new-users"
+                          style={{ height: `${(month.newUsers / maxMonthlyUsers) * 100}%` }}
+                        />
+                      </div>
+                      <small>{monthName(month.year, month.month)}</small>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+        </section>
+
         <section className="admin-panel">
           <div className="admin-panel-head">
             <h3>Registered users</h3>
+            <div className="admin-user-controls">
+              <label className="admin-search">
+                <Search size={16} />
+                <input
+                  type="search"
+                  value={userSearch}
+                  onChange={(event) => setUserSearch(event.target.value)}
+                  placeholder="Search name or email"
+                  aria-label="Search users by name or email"
+                />
+              </label>
+              <select
+                className="admin-select"
+                value={budgetFilter}
+                onChange={(event) => setBudgetFilter(event.target.value)}
+                aria-label="Filter users by budget status"
+              >
+                <option value="all">All budgets</option>
+                <option value="attention">Near or over budget</option>
+              </select>
+            </div>
             <div className="admin-filters">
               {["all", "online", "offline"].map((f) => (
                 <button key={f} className={filter === f ? "active" : ""} onClick={() => setFilter(f)}>
@@ -210,11 +333,60 @@ export default function AdminDashboard() {
                   </tr>
                 ))
               ) : (
-                <tr><td colSpan="8">{userData ? "No users found." : "Loading..."}</td></tr>
+                <tr><td colSpan="8">{userData ? "No users match these filters." : "Loading..."}</td></tr>
               )}
             </tbody>
           </table>
           <p className="admin-note">Click a user to see their expenses. Auto-refreshes every 15 seconds.</p>
+        </section>
+
+        <section className="admin-panel activity-panel">
+          <div className="admin-panel-head">
+            <h3><BellRing size={18} /> Payment reminders</h3>
+            <div className="admin-filters reminder-filters">
+              {["all", "upcoming", "overdue", "paid"].map((status) => (
+                <button
+                  key={status}
+                  className={reminderFilter === status ? "active" : ""}
+                  onClick={() => setReminderFilter(status)}
+                >
+                  {status === "all" ? "All" : status[0].toUpperCase() + status.slice(1)} ({reminderCounts[status]})
+                </button>
+              ))}
+              <select
+                className="admin-select"
+                value={reminderSort}
+                onChange={(event) => setReminderSort(event.target.value)}
+                aria-label="Sort reminders by due date"
+              >
+                <option value="due-asc">Due date: earliest</option>
+                <option value="due-desc">Due date: latest</option>
+              </select>
+            </div>
+          </div>
+          <div className="activity-table">
+            <table>
+              <thead>
+                <tr><th>Student</th><th>Email</th><th>Payment</th><th>Amount</th><th>Due date</th><th>Status</th><th>Notes</th></tr>
+              </thead>
+              <tbody>
+                {visibleReminders.length ? visibleReminders.map((reminder) => (
+                  <tr key={reminder._id}>
+                    <td>{reminder.userId?.name || "User not found"}</td>
+                    <td>{reminder.userId?.email || "—"}</td>
+                    <td>{reminder.title}</td>
+                    <td>{money(reminder.amount)}</td>
+                    <td>{fmt(reminder.dueDate)}</td>
+                    <td><span className={`reminder-status ${reminder.displayStatus}`}>{reminder.displayStatus}</span></td>
+                    <td>{reminder.notes || "—"}</td>
+                  </tr>
+                )) : (
+                  <tr><td colSpan="7">No payment reminders found.</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+          <p className="admin-note">Shows payment reminders created by all students. Auto-refreshes every 15 seconds.</p>
         </section>
 
         <section className="admin-panel activity-panel">
@@ -231,7 +403,7 @@ export default function AdminDashboard() {
                   <tr key={log._id}>
                     <td>{fmt(log.createdAt)}</td>
                     <td>{log.actorName}</td>
-                    <td><span className={`activity-action ${log.action}`}>{log.action}</span></td>
+                    <td><span className={`activity-action ${log.action}`}>{activityActionLabel(log.action)}</span></td>
                     <td>{log.entityType}</td>
                     <td>{activitySummary(log.details)}</td>
                   </tr>
@@ -241,7 +413,7 @@ export default function AdminDashboard() {
               </tbody>
             </table>
           </div>
-          <p className="admin-note">Shows category and expense create, update, and delete events. Auto-refreshes every 15 seconds.</p>
+          <p className="admin-note">Shows expense and category changes plus account registration, sign-in, sign-out, and password-reset events. Auto-refreshes every 15 seconds.</p>
         </section>
 
         {detail && (
@@ -300,7 +472,7 @@ export default function AdminDashboard() {
                               detail.activityLogs.map((log) => (
                                 <tr key={log._id}>
                                   <td>{fmt(log.createdAt)}</td>
-                                  <td><span className={`activity-action ${log.action}`}>{log.action}</span></td>
+                                  <td><span className={`activity-action ${log.action}`}>{activityActionLabel(log.action)}</span></td>
                                   <td>{log.entityType}</td>
                                   <td>{activitySummary(log.details)}</td>
                                 </tr>
