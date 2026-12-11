@@ -82,7 +82,7 @@ export default function Dashboard() {
   }, [expenses, now]);
   const maxMonth = Math.max(...monthSeries.map((x) => x.value), 1);
   const money = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
-  const date = (d) => new Date(d).toLocaleDateString("en-IN", { day:"2-digit", month:"short", year:"numeric" });
+  const date = (d) => new Date(d).toLocaleString("en-IN", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" });
 
   const deleteExpense = async (id) => {
     setMessage("");

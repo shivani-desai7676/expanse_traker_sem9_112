@@ -17,7 +17,8 @@ const addExpense = async (req, res) => {
     const {
       category,
       amount,
-      description
+      description,
+      date
     } = req.body;
 
     // CHECK REQUIRED FIELDS
@@ -31,6 +32,13 @@ const addExpense = async (req, res) => {
     if (Number(amount) <= 0) {
       return res.status(400).json({
         message: "Amount must be greater than 0"
+      });
+    }
+
+    const expenseDate = date === undefined ? new Date() : new Date(date);
+    if (Number.isNaN(expenseDate.getTime())) {
+      return res.status(400).json({
+        message: "Please provide a valid expense date and time"
       });
     }
 
@@ -49,7 +57,7 @@ const addExpense = async (req, res) => {
       category: category,
       amount: Number(amount),
       description: description || "",
-      date: new Date()
+      date: expenseDate
     });
 
     // POPULATE CATEGORY NAME
@@ -119,7 +127,7 @@ const getExpenses = async (req, res) => {
 const updateExpense = async (req, res) => {
   try {
 
-    const { category, amount, description } = req.body;
+    const { category, amount, description, date } = req.body;
 
     // FIND EXPENSE
     const expense = await Expense.findOne({
@@ -165,6 +173,17 @@ const updateExpense = async (req, res) => {
     // UPDATE DESCRIPTION
     if (description !== undefined) {
       expense.description = description;
+    }
+
+    if (date !== undefined) {
+      const expenseDate = new Date(date);
+      if (Number.isNaN(expenseDate.getTime())) {
+        return res.status(400).json({
+          message: "Please provide a valid expense date and time"
+        });
+      }
+
+      expense.date = expenseDate;
     }
 
     await expense.save();
