@@ -11,6 +11,8 @@ const budgetRoutes = require("./routes/budgetRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const notificationRoutes = require("./routes/notificationRoutes");
 const savingsRoutes = require("./routes/savingsRoutes");
+const paymentReminderRoutes = require("./routes/paymentReminderRoutes");
+const { startPaymentReminderScheduler } = require("./utils/paymentReminderScheduler");
 
 
 // Load environment variables
@@ -36,6 +38,7 @@ app.use("/api/budget", budgetRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/savings", savingsRoutes);
+app.use("/api/payment-reminders", paymentReminderRoutes);
 
 // ==========================================
 // TEST API
@@ -58,6 +61,8 @@ const startServer = async () => {
     await connectDB();
 
     console.log("MongoDB connected successfully");
+
+    startPaymentReminderScheduler();
 
     // Start Express server only after MongoDB connection
     app.listen(PORT, () => {

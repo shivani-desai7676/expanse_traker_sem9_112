@@ -16,12 +16,25 @@ export default function NotificationBell() {
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
   const [toast, setToast] = useState(null);
+  const [snoozingId, setSnoozingId] = useState("");
   const box = useRef(null);
+  const loaded = useRef(false);
+  const itemsRef = useRef([]);
 
   const load = useCallback(async () => {
     try {
       const res = await api.get("/notifications");
-      setItems(res.data.notifications || []);
+      const notifications = res.data.notifications || [];
+      const previousIds = new Set(itemsRef.current.map((item) => item._id));
+      const reminder = notifications.find((item) =>
+        item.kind === "payment_reminder" &&
+        !item.read &&
+        (!loaded.current || !previousIds.has(item._id))
+      );
+      if (reminder) setToast(reminder);
+      loaded.current = true;
+      itemsRef.current = notifications;
+      setItems(notifications);
       setUnread(res.data.unreadCount || 0);
     } catch (e) {
       /* ignore, bell just stays as it is */
@@ -74,6 +87,25 @@ export default function NotificationBell() {
     try { await api.put("/notifications/read-all"); } catch (e) { load(); }
   };
 
+  const snooze = async (notification) => {
+    setSnoozingId(notification._id);
+    setItems((old) => old.filter((item) => item._id !== notification._id));
+    itemsRef.current = itemsRef.current.filter((item) => item._id !== notification._id);
+    if (!notification.read) setUnread((count) => Math.max(count - 1, 0));
+    try {
+      await api.put(`/notifications/${notification._id}/snooze`);
+      setToast({
+        level: "reminder",
+        title: "Reminder snoozed",
+        message: "We'll show it again in one day."
+      });
+    } catch (e) {
+      load();
+    } finally {
+      setSnoozingId("");
+    }
+  };
+
   return (
     <>
       <div className="notif-wrap" ref={box}>
@@ -93,7 +125,7 @@ export default function NotificationBell() {
 
             <div className="notif-list">
               {items.length === 0 ? (
-                <p className="notif-empty">No notifications yet. Set a monthly budget and we'll tell you as you spend.</p>
+                <p className="notif-empty">No notifications yet. Budget alerts and payment reminders will appear here.</p>
               ) : (
                 items.map((n) => (
                   <div
@@ -106,6 +138,18 @@ export default function NotificationBell() {
                       <strong>{n.title}</strong>
                       <p>{n.message}</p>
                       <small>{timeAgo(n.createdAt)}</small>
+                      {n.kind === "payment_reminder" && (
+                        <button
+                          className="notif-snooze"
+                          disabled={snoozingId === n._id}
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            snooze(n);
+                          }}
+                        >
+                          {snoozingId === n._id ? "Snoozing..." : "Snooze for 1 day"}
+                        </button>
+                      )}
                     </div>
                   </div>
                 ))

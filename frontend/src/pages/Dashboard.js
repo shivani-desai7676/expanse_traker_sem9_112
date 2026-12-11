@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronRight, IndianRupee, Pencil, Plus, Receipt, Trash2, WalletCards } from "lucide-react";
+import { BellRing, CalendarDays, CalendarClock, ChevronRight, IndianRupee, Pencil, Plus, Receipt, Trash2, WalletCards } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AppLayout from "../components/AppLayout";
 import api from "../services/api";
@@ -19,9 +19,12 @@ const iconFor = (name = "") => {
 export default function Dashboard() {
   const navigate = useNavigate();
   const [expenses, setExpenses] = useState([]);
+  const [reminders, setReminders] = useState([]);
   const [budget, setBudget] = useState(0);
+  const [selectedMonthKey, setSelectedMonthKey] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [reminderError, setReminderError] = useState("");
   const [message, setMessage] = useState("");
   const user = JSON.parse(localStorage.getItem("user") || "null");
   const name = user?.name || "Student";
@@ -37,10 +40,19 @@ export default function Dashboard() {
 
   const load = useCallback(async () => {
     try {
-      setLoading(true); setError("");
-      const [expenseRes, budgetRes] = await Promise.all([api.get("/expenses"), api.get("/budget")]);
+      setLoading(true); setError(""); setReminderError("");
+      const remindersRequest = api.get("/payment-reminders").catch((e) => {
+        setReminderError(e.response?.data?.message || "Unable to load payment reminders.");
+        return null;
+      });
+      const [expenseRes, budgetRes, reminderRes] = await Promise.all([
+        api.get("/expenses"),
+        api.get("/budget"),
+        remindersRequest
+      ]);
       setExpenses(Array.isArray(expenseRes.data) ? expenseRes.data : []);
       setBudget(Number(budgetRes.data?.budget?.amount || 0));
+      if (reminderRes) setReminders(reminderRes.data.reminders || []);
     } catch (e) {
       if (e.response?.status === 401) { localStorage.clear(); navigate("/login"); return; }
       setError(e.response?.data?.message || "Unable to load dashboard data.");
@@ -53,6 +65,36 @@ export default function Dashboard() {
   const monthExpenses = useMemo(() => expenses.filter((e) => {
     const d = new Date(e.date); return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
   }), [expenses, now]);
+  const spendingComparison = useMemo(() => {
+    const currentStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const previousStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const previousDay = Math.min(now.getDate(), new Date(now.getFullYear(), now.getMonth(), 0).getDate());
+    const previousEnd = new Date(
+      previousStart.getFullYear(),
+      previousStart.getMonth(),
+      previousDay,
+      now.getHours(),
+      now.getMinutes(),
+      now.getSeconds(),
+      now.getMilliseconds()
+    );
+    const sumBetween = (start, end) => expenses.reduce((sum, expense) => {
+      const expenseDate = new Date(expense.date);
+      return expenseDate >= start && expenseDate <= end
+        ? sum + Number(expense.amount || 0)
+        : sum;
+    }, 0);
+    const currentTotal = sumBetween(currentStart, now);
+    const previousTotal = sumBetween(previousStart, previousEnd);
+
+    return {
+      currentTotal,
+      previousTotal,
+      difference: currentTotal - previousTotal,
+      currentPeriod: `1–${now.getDate()} ${now.toLocaleString("en-IN", { month: "short" })}`,
+      previousPeriod: `1–${previousDay} ${previousStart.toLocaleString("en-IN", { month: "short" })}`
+    };
+  }, [expenses, now]);
   const todayExpenses = useMemo(() => expenses.filter((e) => {
     const d = new Date(e.date); return d.toDateString() === now.toDateString();
   }), [expenses, now]);
@@ -60,6 +102,10 @@ export default function Dashboard() {
   const monthly = monthExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
   const today = todayExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
   const remaining = Math.max(budget - monthly, 0);
+  const upcomingReminders = reminders
+    .filter((reminder) => reminder.status === "pending")
+    .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate))
+    .slice(0, 3);
 
   const categoryTotals = useMemo(() => {
     const map = {};
@@ -76,11 +122,17 @@ export default function Dashboard() {
     for (let i = 5; i >= 0; i--) {
       const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const value = expenses.filter((e) => { const ed = new Date(e.date); return ed.getMonth() === d.getMonth() && ed.getFullYear() === d.getFullYear(); }).reduce((s,e) => s + Number(e.amount || 0),0);
-      result.push({ label:d.toLocaleString("en-IN",{month:"short"}), value });
+      result.push({
+        key: `${d.getFullYear()}-${d.getMonth()}`,
+        label: d.toLocaleString("en-IN", { month: "short" }),
+        fullLabel: d.toLocaleString("en-IN", { month: "long", year: "numeric" }),
+        value
+      });
     }
     return result;
   }, [expenses, now]);
   const maxMonth = Math.max(...monthSeries.map((x) => x.value), 1);
+  const selectedMonth = monthSeries.find((item) => item.key === selectedMonthKey);
   const money = (n) => `₹${Number(n || 0).toLocaleString("en-IN")}`;
   const date = (d) => new Date(d).toLocaleString("en-IN", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit" });
 
@@ -110,11 +162,100 @@ export default function Dashboard() {
       <div className="stat-card stat-yellow"><div className="stat-icon"><WalletCards size={20}/></div><span>Budget Left</span><strong>{budget ? money(remaining) : "Not set"}</strong><small>{budget ? `${money(budget)} monthly budget` : "Set a monthly budget"}</small></div>
     </section>
 
+    <section className="card spending-comparison">
+      <div className="spending-comparison-heading">
+        <div><h3>Spending comparison</h3><p>Month to date compared with the same days last month</p></div>
+      </div>
+      <div className="spending-comparison-totals">
+        <div><span>This month · {spendingComparison.currentPeriod}</span><strong>{money(spendingComparison.currentTotal)}</strong></div>
+        <div><span>Last month · {spendingComparison.previousPeriod}</span><strong>{money(spendingComparison.previousTotal)}</strong></div>
+      </div>
+      <div className={`spending-comparison-change ${spendingComparison.difference > 0 ? "is-up" : spendingComparison.difference < 0 ? "is-down" : "is-even"}`}>
+        {spendingComparison.difference > 0
+          ? `${money(spendingComparison.difference)} more spent`
+          : spendingComparison.difference < 0
+            ? `${money(Math.abs(spendingComparison.difference))} less spent`
+            : "Spending is unchanged"}
+        {spendingComparison.previousTotal > 0 && (
+          <span>
+            {` (${Math.abs(spendingComparison.difference / spendingComparison.previousTotal * 100).toFixed(1)}% ${
+              spendingComparison.difference > 0 ? "higher" : spendingComparison.difference < 0 ? "lower" : "change"
+            })`}
+          </span>
+        )}
+        {spendingComparison.previousTotal === 0 && spendingComparison.currentTotal > 0 && <span> (no spending last month in this period)</span>}
+      </div>
+    </section>
+
+    <section className="card dashboard-reminders">
+      <div className="dashboard-reminders-heading">
+        <div className="dashboard-reminders-title">
+          <span className="dashboard-reminders-icon"><BellRing size={18}/></span>
+          <div><h3>Upcoming payments</h3><p>Your next payment reminders</p></div>
+        </div>
+        <button className="text-btn" onClick={() => navigate("/payment-reminders")}>View all <ChevronRight size={15}/></button>
+      </div>
+      {loading ? <div className="mini-empty">Loading payment reminders...</div> :
+        reminderError ? <div className="mini-empty">{reminderError}</div> :
+        upcomingReminders.length === 0 ? (
+          <div className="dashboard-reminders-empty">
+            <span>No upcoming payments planned.</span>
+            <button className="text-btn" onClick={() => navigate("/payment-reminders")}>Add a reminder <ChevronRight size={15}/></button>
+          </div>
+        ) : (
+          <div className="dashboard-reminder-list">
+            {upcomingReminders.map((reminder) => {
+              const overdue = new Date(reminder.dueDate) < now;
+              return (
+                <div className="dashboard-reminder-row" key={reminder._id}>
+                  <div className="dashboard-reminder-info">
+                    <strong>{reminder.title}</strong>
+                    <span className={overdue ? "dashboard-reminder-overdue" : ""}>
+                      <CalendarClock size={13}/> {overdue ? "Overdue · " : "Due · "}{date(reminder.dueDate)}
+                    </span>
+                  </div>
+                  <strong className="dashboard-reminder-amount">{money(reminder.amount)}</strong>
+                </div>
+              );
+            })}
+          </div>
+        )}
+    </section>
+
     <section className="dashboard-grid">
       <div className="card chart-card">
-        <div className="card-heading"><div><h3>Monthly Expenses</h3><p>Your spending trend over the last six months</p></div><button className="text-btn" onClick={() => navigate("/my-expenses")}>View all <ChevronRight size={15}/></button></div>
+        <div className="card-heading dashboard-chart-heading">
+          <div><h3>Monthly Expenses</h3><p>Your spending trend over the last six months</p></div>
+          <div className="chart-heading-actions">
+            {selectedMonth && (
+              <div className="selected-month-total" aria-live="polite">
+                <span>{selectedMonth.fullLabel} total</span>
+                <strong>{money(selectedMonth.value)}</strong>
+              </div>
+            )}
+            <button className="text-btn" onClick={() => navigate("/my-expenses")}>View all <ChevronRight size={15}/></button>
+          </div>
+        </div>
         <div className="bar-chart">
-          {monthSeries.map((item) => <div className="bar-col" key={item.label}><div className="bar-value">{item.value ? money(item.value).replace("₹", "₹") : ""}</div><div className="bar-track"><div className="bar-fill" style={{height:`${Math.max((item.value/maxMonth)*100, item.value ? 8 : 2)}%`}}/></div><span>{item.label}</span></div>)}
+          {monthSeries.map((item) => {
+            const isSelected = selectedMonthKey === item.key;
+            const isDimmed = selectedMonthKey && !isSelected;
+            return (
+              <button
+                type="button"
+                className={`bar-col ${isSelected ? "is-selected" : ""} ${isDimmed ? "is-dimmed" : ""}`}
+                key={item.key}
+                aria-label={`${item.fullLabel}: ${money(item.value)}`}
+                aria-pressed={isSelected}
+                title={`${item.fullLabel}: ${money(item.value)}`}
+                onClick={() => setSelectedMonthKey(item.key)}
+              >
+                <span className="bar-value">{item.value ? money(item.value) : ""}</span>
+                <span className="bar-track"><span className="bar-fill" style={{height:`${Math.max((item.value/maxMonth)*100, item.value ? 8 : 2)}%`}}/></span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
       <div className="card category-card">

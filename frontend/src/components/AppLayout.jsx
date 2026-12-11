@@ -4,7 +4,7 @@ import NotificationBell from "./NotificationBell";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, PlusCircle, ReceiptText, Tags, WalletCards,
-  LogOut, Menu, X, Wallet, UserCircle, PiggyBank
+  LogOut, Menu, X, Wallet, UserCircle, PiggyBank, BellRing, FileText
 } from "lucide-react";
 
 const items = [
@@ -14,6 +14,8 @@ const items = [
   { to: "/categories", label: "Categories", icon: Tags },
   { to: "/budget", label: "Budget", icon: WalletCards },
   { to: "/savings", label: "Savings", icon: PiggyBank },
+  { to: "/payment-reminders", label: "Payment Reminders", icon: BellRing },
+  { to: "/reports", label: "Monthly Reports", icon: FileText },
 ];
 
 export default function AppLayout({ children }) {
@@ -44,6 +46,8 @@ export default function AppLayout({ children }) {
     location.pathname === "/categories" ? "Categories" :
     location.pathname === "/budget" ? "Budget" :
     location.pathname === "/savings" ? "Savings" : "Dashboard";
+  const pageTitle = location.pathname === "/payment-reminders" ? "Payment Reminders" :
+    location.pathname === "/reports" ? "Monthly Reports" : title;
 
   return (
     <div className="app-shell">
@@ -70,7 +74,7 @@ export default function AppLayout({ children }) {
 
       <main className="main-area">
         <header className="topbar">
-          <div><div className="mobile-brand">ExpenseLy</div><span className="page-kicker">STUDENT EXPENSE TRACKER</span><h1>{title}</h1></div>
+          <div><div className="mobile-brand">ExpenseLy</div><span className="page-kicker">STUDENT EXPENSE TRACKER</span><h1>{pageTitle}</h1></div>
 <div className="topbar-right">
   <NotificationBell />
   <div className="topbar-user"><div className="avatar"><UserCircle size={30} /></div><div><strong>{name}</strong><span>Student account</span></div></div>

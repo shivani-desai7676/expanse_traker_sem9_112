@@ -23,6 +23,11 @@ const expenseSchema = new mongoose.Schema(
       type: String
     },
 
+    paymentReminderId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "PaymentReminder"
+    },
+
     date: {
       type: Date,
       default: Date.now
@@ -32,5 +37,7 @@ const expenseSchema = new mongoose.Schema(
     timestamps: true
   }
 );
+
+expenseSchema.index({ paymentReminderId: 1 }, { unique: true, sparse: true });
 
 module.exports = mongoose.model("Expense", expenseSchema);

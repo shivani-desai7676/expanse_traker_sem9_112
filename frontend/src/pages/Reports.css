@@ -1,0 +1,32 @@
+.report-actions{display:flex;align-items:flex-end;gap:9px;flex-wrap:wrap}
+.report-actions .primary-btn,.report-actions .secondary-btn{white-space:nowrap}
+.report-month-field{display:grid;gap:5px;color:#465773;font-size:11px;font-weight:700}
+.report-month-field input{min-height:40px;padding:8px 10px;border:1px solid #dce4ef;border-radius:10px;background:#fff;color:var(--ink)}
+.report-print-header{display:none}
+.report-summary-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.report-summary-card{padding:18px}
+.report-summary-card span{display:block;color:var(--muted);font-size:12px}
+.report-summary-card strong{display:block;margin-top:8px;color:#13274c;font-size:23px}
+.report-category-card,.report-table-card{padding:20px;margin-bottom:16px}
+.report-category-card h3,.report-table-card h3{margin:0 0 14px;font-size:15px}
+.report-category-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px}
+.report-category-row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #edf1f6;font-size:12px}
+.report-table-card .data-table{min-width:650px}
+.report-table-card tfoot td{padding:14px 16px;border-top:2px solid var(--line);font-size:13px;font-weight:700}
+.report-pdf-hint{margin:0;color:var(--muted);font-size:11px;text-align:right}
+@media(max-width:850px){.report-actions{align-items:stretch;width:100%}.report-actions .primary-btn,.report-actions .secondary-btn{flex:1;justify-content:center}}
+@media(max-width:560px){.report-summary-grid{grid-template-columns:1fr}.report-category-list{grid-template-columns:1fr}}
+@media print{
+  @page{margin:16mm}
+  body{background:#fff!important}
+  .sidebar,.topbar,.mobile-menu,.sidebar-overlay,.report-controls{display:none!important}
+  .main-area{width:100%!important;margin:0!important}
+  .content-area{max-width:none!important;padding:0!important}
+  .report-print-header{display:block;margin-bottom:18px}
+  .report-print-header h1{margin:0;color:#13274c;font-size:24px}
+  .report-print-header p{margin:5px 0 0;color:#52637d}
+  .report-summary-grid{grid-template-columns:repeat(3,1fr)}
+  .report-summary-card,.report-category-card,.report-table-card{box-shadow:none;break-inside:avoid}
+  .report-table-card .table-wrap{overflow:visible}
+  .report-table-card .data-table{min-width:0}
+}

@@ -8,6 +8,7 @@
 .level-savings-used { --lv: #a3121f; --lv-bg: #fbdede; }
 .level-savings { --lv: #2f73e6; --lv-bg: #e8f0fe; }
 .level-goal { --lv: #0d6b37; --lv-bg: #e3f8ec; }
+.level-reminder { --lv: #2f73e6; --lv-bg: #e8f0fe; }
 
 /* ---------- top bar layout ---------- */
 .topbar-right { display:flex; align-items:center; gap:18px; }
@@ -32,6 +33,8 @@
 .notif-item strong { display:block; font-size:13px; color:#13274c; }
 .notif-item p { margin:2px 0 4px; font-size:12.5px; color:#4b5b73; line-height:1.4; }
 .notif-item small { color:#98a4b6; font-size:11px; }
+.notif-snooze { display:block; margin-top:7px; padding:0; border:0; background:transparent; color:#2f73e6; font-size:11px; font-weight:700; cursor:pointer; }
+.notif-snooze:disabled { opacity:.6; cursor:wait; }
 
 /* ---------- popup toast ---------- */
 .notif-toast { position:fixed; top:20px; right:20px; z-index:100; width:340px; max-width:calc(100vw - 32px); display:flex; justify-content:space-between; gap:10px; padding:14px 16px; border-radius:14px; background:#fff; border-left:6px solid var(--lv); box-shadow:0 14px 36px rgba(25,54,94,.25); animation:notifIn .3s ease; }

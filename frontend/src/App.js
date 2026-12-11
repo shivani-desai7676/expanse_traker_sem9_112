@@ -15,6 +15,8 @@ import AdminRegister from "./pages/AdminRegister";
 import AdminDashboard from "./pages/AdminDashboard";
 import Savings from "./pages/Savings";
 import ForgotPassword from "./pages/ForgotPassword";
+import PaymentReminders from "./pages/PaymentReminders";
+import Reports from "./pages/Reports";
 
 
 function ProtectedRoute({ children }) {
@@ -49,6 +51,8 @@ export default function App() {
         <Route path="/admin/register" element={<AdminPublicRoute><AdminRegister /></AdminPublicRoute>} />
         <Route path="/admin/dashboard" element={<AdminRoute><AdminDashboard /></AdminRoute>} />
         <Route path="/savings" element={<ProtectedRoute><Savings /></ProtectedRoute>} />
+        <Route path="/payment-reminders" element={<ProtectedRoute><PaymentReminders /></ProtectedRoute>} />
+        <Route path="/reports" element={<ProtectedRoute><Reports /></ProtectedRoute>} />
         <Route path="/forgot-password" element={<PublicRoute><ForgotPassword /></PublicRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
         
