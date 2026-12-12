@@ -15,8 +15,23 @@ const addCategory = async (req, res) => {
       });
     }
 
+    const trimmedName = name.trim();
+    const existing = await Category.findOne({
+      name: { $regex: `^${trimmedName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" },
+      $or: [
+        { userId: req.user.id },
+        { isDefault: true }
+      ]
+    });
+    if (existing) {
+      return res.status(400).json({
+        message: "Category already exists"
+      });
+    }
+
     const category = await Category.create({
-      name: name.trim()
+      name: trimmedName,
+      userId: req.user.id
     });
 
     await recordAuditLog(req, {
@@ -56,7 +71,12 @@ const addCategory = async (req, res) => {
 const getCategories = async (req, res) => {
   try {
 
-    const categories = await Category.find({})
+    const categories = await Category.find({
+      $or: [
+        { userId: req.user.id },
+        { isDefault: true }
+      ]
+    })
       .sort({
         name: 1
       });
@@ -80,9 +100,10 @@ const getCategories = async (req, res) => {
 const deleteCategory = async (req, res) => {
   try {
 
-    const category = await Category.findByIdAndDelete(
-      req.params.id
-    );
+    const category = await Category.findOneAndDelete({
+      _id: req.params.id,
+      userId: req.user.id
+    });
 
     if (!category) {
       return res.status(404).json({

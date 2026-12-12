@@ -3,6 +3,8 @@ const dotenv = require("dotenv");
 const cors = require("cors");
 
 const connectDB = require("./config/database");
+const Category = require("./models/Category");
+const AuditLog = require("./models/AuditLog");
 
 const authRoutes = require("./routes/authroutes");
 const expenseRoutes = require("./routes/expenseRoutes");
@@ -19,6 +21,51 @@ const { startPaymentReminderScheduler } = require("./utils/paymentReminderSchedu
 dotenv.config();
 
 const app = express();
+
+const migrateExistingCategories = async () => {
+  const defaults = new Set([
+    "Food",
+    "Transportation",
+    "Education",
+    "Shopping",
+    "Rent & Bills",
+    "Entertainment",
+    "Health",
+    "Technology",
+    "Travel",
+    "Other"
+  ]);
+
+  const unownedCategories = await Category.find({
+    $or: [
+      { userId: null },
+      { userId: { $exists: false } }
+    ]
+  });
+
+  for (const category of unownedCategories) {
+    if (defaults.has(category.name)) {
+      category.isDefault = true;
+      category.userId = null;
+      await category.save();
+      continue;
+    }
+
+    const log = await AuditLog.findOne({
+      action: "create",
+      entityType: "category",
+      $or: [
+        { entityName: category.name },
+        { "details.name": category.name }
+      ]
+    }).sort({ createdAt: 1 });
+
+    if (log?.actorId) {
+      category.userId = log.actorId;
+      await category.save();
+    }
+  }
+};
 
 
 // ==========================================
@@ -59,6 +106,9 @@ const startServer = async () => {
   try {
     // Connect to MongoDB first
     await connectDB();
+
+    await Category.syncIndexes();
+    await migrateExistingCategories();
 
     console.log("MongoDB connected successfully");
 

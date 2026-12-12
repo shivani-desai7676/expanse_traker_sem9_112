@@ -287,17 +287,17 @@ const getUserExpenses = async (req, res) => {
         ? "online"
         : "offline";
 
-    const [expenses, plan, categoryLogs, categories, activityLogs] = await Promise.all([
+    const [expenses, plan, categories, activityLogs] = await Promise.all([
       Expense.find({ userId: id })
         .populate("category", "name")
         .sort({ date: -1 }),
       SavingsPlan.findOne({ userId: id }).populate("fixedCategories", "name"),
-      AuditLog.find({
-        actorId: id,
-        actorRole: "user",
-        entityType: "category"
-      }).sort({ createdAt: -1 }),
-      Category.find({}).sort({ name: 1 }),
+      Category.find({
+        $or: [
+          { userId: id },
+          { isDefault: true }
+        ]
+      }).sort({ name: 1 }),
       AuditLog.find({
         actorId: id,
         actorRole: "user"
@@ -353,16 +353,15 @@ const getUserExpenses = async (req, res) => {
       type: fixedIds.has(String(category._id)) ? "Fixed" : "Flexible"
     }));
 
-    const activeAddedCategories = new Map();
-    for (const log of categoryLogs) {
-      const name = log.details?.name || log.entityName;
-      if (!name) continue;
-      const key = name.trim().toLowerCase();
-      if (!activeAddedCategories.has(key)) {
-        activeAddedCategories.set(key, log.action === "delete" ? null : name);
-      }
-    }
-    const addedCategories = Array.from(activeAddedCategories.values()).filter(Boolean);
+    const ownCategoryIds = new Set(
+      categories
+        .filter((category) => String(category.userId || "") === String(id))
+        .map((category) => String(category._id))
+    );
+    const addedCategories = categories
+      .filter((category) => ownCategoryIds.has(String(category._id)))
+      .map((category) => category.name)
+      .sort((a, b) => a.localeCompare(b));
 
     res.json({
       user: userView,

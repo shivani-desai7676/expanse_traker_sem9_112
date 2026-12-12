@@ -176,14 +176,6 @@ export default function Dashboard() {
           : spendingComparison.difference < 0
             ? `${money(Math.abs(spendingComparison.difference))} less spent`
             : "Spending is unchanged"}
-        {spendingComparison.previousTotal > 0 && (
-          <span>
-            {` (${Math.abs(spendingComparison.difference / spendingComparison.previousTotal * 100).toFixed(1)}% ${
-              spendingComparison.difference > 0 ? "higher" : spendingComparison.difference < 0 ? "lower" : "change"
-            })`}
-          </span>
-        )}
-        {spendingComparison.previousTotal === 0 && spendingComparison.currentTotal > 0 && <span> (no spending last month in this period)</span>}
       </div>
     </section>
 

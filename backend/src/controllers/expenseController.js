@@ -43,7 +43,13 @@ const addExpense = async (req, res) => {
     }
 
     // CHECK CATEGORY
-    const categoryExists = await Category.findById(category);
+    const categoryExists = await Category.findOne({
+      _id: category,
+      $or: [
+        { userId: req.user.id },
+        { isDefault: true }
+      ]
+    });
 
     if (!categoryExists) {
       return res.status(400).json({
@@ -147,7 +153,13 @@ const updateExpense = async (req, res) => {
     // UPDATE CATEGORY
     if (category) {
 
-      const categoryExists = await Category.findById(category);
+      const categoryExists = await Category.findOne({
+        _id: category,
+        $or: [
+          { userId: req.user.id },
+          { isDefault: true }
+        ]
+      });
 
       if (!categoryExists) {
         return res.status(400).json({

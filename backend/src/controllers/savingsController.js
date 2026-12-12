@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const Category = require("../models/Category");
 const SavingsPlan = require("../models/SavingsPlan");
 const SavingsGoal = require("../models/SavingsGoal");
 const Notification = require("../models/Notification");
@@ -75,6 +76,17 @@ const toggleFixed = async (req, res) => {
   try {
     const { categoryId } = req.params;
     if (!mongoose.Types.ObjectId.isValid(categoryId)) {
+      return res.status(400).json({ message: "Invalid category" });
+    }
+
+    const category = await Category.findOne({
+      _id: categoryId,
+      $or: [
+        { userId: req.user.id },
+        { isDefault: true }
+      ]
+    });
+    if (!category) {
       return res.status(400).json({ message: "Invalid category" });
     }
 

@@ -139,7 +139,13 @@ const markPaymentReminderPaid = async (req, res) => {
       return res.status(409).json({ message: "This payment reminder has already been paid" });
     }
 
-    const categoryExists = await Category.findById(category).select("name");
+    const categoryExists = await Category.findOne({
+      _id: category,
+      $or: [
+        { userId: req.user.id },
+        { isDefault: true }
+      ]
+    }).select("name");
     if (!categoryExists) {
       return res.status(400).json({ message: "Select a valid expense category" });
     }
